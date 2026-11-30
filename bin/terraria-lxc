@@ -233,7 +233,7 @@ cmd_provision() {
         meta_update "$name" --arg e "$1" '.state = "error" | .error = $e'
         exit 1
     }
-    trap 'fail "Falló un paso de la instalación (línea $LINENO). Mira la consola del servidor."' ERR
+    trap 'fail "Falló un paso inesperado de la instalación. Mira la consola del servidor."' ERR
 
     # Solo se provisiona un servidor recién registrado y sin contenedor.
     [[ -f $SERVERS_DIR/$name.json && $(meta_get "$name" .state) == creating ]] || exit 1
@@ -245,7 +245,7 @@ cmd_provision() {
     fetch_server 2>&1 || fail "No se pudo descargar el servidor de Terraria $TERRARIA_VERSION. Revisa TERRARIA_VERSION en $CONF."
 
     echo "[2/5] Creando el contenedor $ct ($IMAGE)..."
-    lxc launch "$IMAGE" "$ct" \
+    lxc launch -q "$IMAGE" "$ct" \
         -c limits.memory="$MEMORY_LIMIT" \
         -c limits.cpu="$CPU_LIMIT" \
         -c boot.autostart=true \
@@ -257,7 +257,13 @@ cmd_provision() {
     done
 
     echo "[3/5] Copiando archivos al contenedor..."
-    cfg=$(mktemp)
+    # Los archivos se envían por una tubería en vez de con "lxc file push":
+    # LXD instalado como snap no puede leer /var/lib, /opt ni /tmp del anfitrión.
+    lxc exec "$ct" -- mkdir -p /opt/terraria/worlds \
+        || fail "No se pudo preparar /opt/terraria en el contenedor."
+    tar -C "$CACHE_DIR" -cf - "$TERRARIA_VERSION" \
+        | lxc exec "$ct" -- sh -c "rm -rf /opt/terraria/server && tar -xf - -C /opt/terraria && mv /opt/terraria/$TERRARIA_VERSION /opt/terraria/server" \
+        || fail "No se pudo copiar el servidor de Terraria al contenedor."
     jq -r '
         "world=/opt/terraria/worlds/world.wld",
         "autocreate=\(.size)",
@@ -272,14 +278,11 @@ cmd_provision() {
         "secure=1",
         "upnp=0",
         "language=es-ES"
-    ' "$SERVERS_DIR/$name.json" > "$cfg"
-
-    lxc exec "$ct" -- mkdir -p /opt/terraria/worlds
-    lxc file push -r "$(server_dir)" "$ct/opt/terraria/"
-    lxc exec "$ct" -- sh -c "rm -rf /opt/terraria/server && mv /opt/terraria/$TERRARIA_VERSION /opt/terraria/server"
-    lxc file push "$cfg" "$ct/opt/terraria/serverconfig.txt"
-    lxc file push "$SHARE_DIR/container/setup.sh" "$ct/root/setup.sh"
-    rm -f "$cfg"
+    ' "$SERVERS_DIR/$name.json" \
+        | lxc exec "$ct" -- sh -c 'cat > /opt/terraria/serverconfig.txt' \
+        || fail "No se pudo escribir la configuración del mundo."
+    lxc exec "$ct" -- sh -c 'cat > /root/setup.sh' < "$SHARE_DIR/container/setup.sh" \
+        || fail "No se pudo copiar el script de instalación al contenedor."
 
     echo "[4/5] Configurando el servicio dentro del contenedor..."
     lxc exec "$ct" -- bash /root/setup.sh || fail "Falló la configuración dentro del contenedor."

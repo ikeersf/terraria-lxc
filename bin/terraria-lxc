@@ -136,15 +136,17 @@ fetch_server() {
 # --- Comandos -------------------------------------------------------------
 
 cmd_list() {
-    local lxc_json='[]' out='[]' f name ct status state listening
-    lxc_json=$(lxc list "^$PREFIX" --format json 2>/dev/null || echo '[]')
+    local lxc_file rows f name ct status state listening
+    lxc_file=$(mktemp); rows=$(mktemp)
+    trap 'rm -f "$lxc_file" "$rows"' RETURN
+    lxc list "^$PREFIX" --format json > "$lxc_file" 2>/dev/null || echo '[]' > "$lxc_file"
 
     for f in "$SERVERS_DIR"/*.json; do
         [[ -e $f ]] || continue
         name=$(basename "$f" .json)
         ct=$PREFIX$name
         state=$(jq -r '.state' "$f")
-        status=$(jq -r --arg n "$ct" '.[] | select(.name == $n) | .status' <<<"$lxc_json")
+        status=$(jq -r --arg n "$ct" '.[] | select(.name == $n) | .status' "$lxc_file")
 
         case $state in
             creating|error) ;;
@@ -159,17 +161,16 @@ cmd_list() {
                 esac ;;
         esac
 
-        out=$(jq --argjson all "$out" --argjson lxc "$lxc_json" \
-                 --arg ct "$ct" --arg state "$state" '
-            ($lxc | map(select(.name == $ct)) | first // {}) as $c
-            | $all + [ del(.password) + {
+        jq -c --slurpfile lxc "$lxc_file" --arg ct "$ct" --arg state "$state" '
+            ($lxc[0] | map(select(.name == $ct)) | first // {}) as $c
+            | del(.password) + {
                 state: $state,
                 has_password: ((.password // "") != ""),
                 memory: ($c.state.memory.usage // null)
-              } ]' "$f")
+              }' "$f" >> "$rows"
     done
 
-    jq -c 'sort_by(.created)' <<<"$out"
+    jq -cs 'sort_by(.created)' "$rows"
 }
 
 cmd_create() {
@@ -339,9 +340,11 @@ cmd_console() {
     elif [[ $state == ready ]]; then
         text="El servidor está apagado."
     else
-        text=$(tail -n 200 "$LOG_DIR/$name.log" 2>/dev/null || echo "Sin registro todavía.")
+        # Las barras de progreso usan \r: se pasan a saltos de línea para recortar bien.
+        text=$(tail -c 65536 "$LOG_DIR/$name.log" 2>/dev/null | tr '\r' '\n' | grep -v '^[[:space:]]*$' | tail -n 200 || true)
+        [[ -n $text ]] || text="Sin registro todavía."
     fi
-    jq -cn --arg t "$text" '{text: $t}'
+    printf '%s' "$text" | jq -Rsc '{text: .}'
 }
 
 cmd_send() {

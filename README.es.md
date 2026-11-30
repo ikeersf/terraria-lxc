@@ -4,6 +4,14 @@
 
 **Panel web para crear y administrar servidores de Terraria, cada uno aislado en su propio contenedor LXD.**
 
+**Inicio rápido** (Ubuntu 22.04/24.04):
+
+```bash
+git clone https://github.com/ikeersf/terraria-lxc.git && cd terraria-lxc && sudo ./install.sh
+```
+
+Después abre la dirección que muestra el instalador y entra con las credenciales que te da.
+
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-7c3aed?style=for-the-badge&logo=gnu)](LICENSE)
 [![LXD](https://img.shields.io/badge/LXD-5.21+-0ea5e9?style=for-the-badge&logo=linuxcontainers&logoColor=white)](https://canonical.com/lxd)
 [![PHP](https://img.shields.io/badge/PHP-8.1+-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)

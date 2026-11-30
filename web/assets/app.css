@@ -83,6 +83,8 @@ h1, h2, h3 {
 .brand h1 { font-size: clamp(2rem, 4vw, 2.75rem); letter-spacing: .01em; }
 .brand p { margin: 4px 0 0; color: var(--bone-dim); }
 
+.surface__side { display: flex; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
+
 .summary { display: flex; gap: 32px; margin: 0; }
 .summary div { display: flex; flex-direction: column-reverse; }
 .summary dt { color: var(--bone-dim); font-size: .875rem; }
@@ -95,6 +97,19 @@ h1, h2, h3 {
     background-position: left bottom;
     image-rendering: pixelated;
 }
+
+/* Selector de idioma: dos bloques, el activo encendido */
+.lang { display: flex; gap: 2px; align-self: flex-start; }
+.lang button {
+    font: 700 .8125rem/1 var(--font-pixel);
+    color: var(--bone-dim);
+    background: rgba(31, 28, 46, .55);
+    border: 0;
+    padding: 7px 9px;
+    cursor: pointer;
+}
+.lang button:hover { color: var(--bone); }
+.lang button[aria-pressed="true"] { background: var(--torch); color: var(--cavern); }
 
 /* --- Bajo tierra --------------------------------------------------------- */
 

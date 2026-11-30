@@ -3,17 +3,8 @@
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
-const SIZES = { 1: 'Pequeño', 2: 'Mediano', 3: 'Grande' };
-const DIFFICULTIES = { 0: 'Clásico', 1: 'Experto', 2: 'Maestro', 3: 'Viaje' };
-const STATES = {
-    creating: 'Creando…',
-    starting: 'Generando mundo…',
-    online:   'En línea',
-    offline:  'Apagado',
-    busy:     'Ocupado…',
-    error:    'Error',
-    missing:  'Sin contenedor',
-};
+// Los textos están en i18n.js: t('clave') devuelve el texto en el idioma actual.
+const stateLabel = (state) => t('state' + state[0].toUpperCase() + state.slice(1));
 const POLL_MS = 4000;
 
 let host = '';
@@ -28,9 +19,9 @@ async function api(action, { body, params } = {}) {
     url.searchParams.set('action', action);
     for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
 
-    const opts = body === undefined ? {} : {
+    const opts = body === undefined ? { headers: { 'X-Lang': LANG } } : {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Panel': '1' },
+        headers: { 'Content-Type': 'application/json', 'X-Panel': '1', 'X-Lang': LANG },
         body: JSON.stringify(body),
     };
     let res, data;
@@ -38,7 +29,7 @@ async function api(action, { body, params } = {}) {
         res = await fetch(url, opts);
         data = await res.json();
     } catch {
-        throw new Error('No hay respuesta del servidor. ¿Está Apache encendido?');
+        throw new Error(t('noServer'));
     }
     if (!res.ok || data.ok === false) throw new Error(data.error || `Error ${res.status}`);
     return data;
@@ -59,15 +50,15 @@ function toast(message, type = 'ok') {
 function formatMemory(bytes) {
     if (!bytes) return null;
     const mib = bytes / 1048576;
-    return mib >= 1024 ? `${(mib / 1024).toFixed(1)} GB de RAM` : `${Math.round(mib)} MB de RAM`;
+    return mib >= 1024 ? t('ramGB', (mib / 1024).toFixed(1)) : t('ramMB', Math.round(mib));
 }
 
 function noteFor(s) {
     switch (s.state) {
-        case 'creating': return 'Preparando el contenedor y copiando el servidor. Tarda uno o dos minutos.';
-        case 'starting': return 'El servidor está generando o cargando el mundo. Aparecerá en línea en cuanto acepte jugadores.';
-        case 'error':    return s.error || 'La creación falló. Abre la consola para ver el motivo.';
-        case 'missing':  return 'El contenedor ya no existe en LXD. Borra este mundo para liberar el puerto.';
+        case 'creating': return t('noteCreating');
+        case 'starting': return t('noteStarting');
+        case 'error':    return s.error || t('noteError');
+        case 'missing':  return t('noteMissing');
         default:         return '';
     }
 }
@@ -76,19 +67,20 @@ function renderWorld(s) {
     const node = $('#world-template').content.firstElementChild.cloneNode(true);
     node.dataset.name = s.name;
     node.dataset.state = s.state;
+    applyStatic(node);
 
     const f = (key) => node.querySelector(`[data-f="${key}"]`);
     f('world').textContent = s.world;
-    f('name').textContent = `Contenedor tlxc-${s.name}`;
-    f('state').textContent = STATES[s.state] || s.state;
+    f('name').textContent = t('container', `tlxc-${s.name}`);
+    f('state').textContent = stateLabel(s.state);
     f('address').textContent = `${host}:${s.port}`;
 
     const detail = [
-        SIZES[s.size],
-        DIFFICULTIES[s.difficulty],
-        `${s.players} jugadores`,
-        s.has_password ? 'con contraseña' : 'sin contraseña',
-        s.seed ? `semilla «${s.seed}»` : null,
+        t('size' + s.size),
+        t('diff' + s.difficulty),
+        t('playersCount', s.players),
+        s.has_password ? t('withPassword') : t('withoutPassword'),
+        s.seed ? t('seedValue', s.seed) : null,
         `Terraria ${s.version}`,
         formatMemory(s.memory),
     ].filter(Boolean);
@@ -122,7 +114,9 @@ function render() {
         list.innerHTML = '';
         const empty = document.createElement('div');
         empty.className = 'empty';
-        empty.innerHTML = '<strong>Aún no hay mundos</strong>Crea el primero con el formulario. Cada mundo va en su propio contenedor.';
+        const title = document.createElement('strong');
+        title.textContent = t('emptyTitle');
+        empty.append(title, t('emptyText'));
         list.append(empty);
         return;
     }
@@ -161,19 +155,14 @@ function startPolling() {
 
 /* --- Acciones de cada mundo ---------------------------------------------- */
 
-const DONE = {
-    start:   (w) => `${w} encendido. El mundo tardará unos segundos en cargar.`,
-    stop:    (w) => `${w} apagado. El mundo se ha guardado.`,
-    restart: (w) => `${w} reiniciado.`,
-    delete:  (w) => `${w} borrado.`,
-};
+const DONE = { start: 'doneStart', stop: 'doneStop', restart: 'doneRestart', delete: 'doneDelete' };
 
 async function runAction(action, server) {
     pending.add(server.name);
     render();
     try {
         await api(action, { body: { name: server.name } });
-        toast(DONE[action](server.world));
+        toast(t(DONE[action], server.world));
     } catch (err) {
         toast(err.message, 'error');
     } finally {
@@ -192,9 +181,9 @@ $('#world-list').addEventListener('click', async (ev) => {
         case 'copy':
             try {
                 await navigator.clipboard.writeText(`${host}:${server.port}`);
-                toast('Dirección copiada. Pégala en «Unirse por IP».');
+                toast(t('copied'));
             } catch {
-                toast(`Dirección: ${host}:${server.port}`);
+                toast(t('addressIs', `${host}:${server.port}`));
             }
             break;
         case 'console':
@@ -215,7 +204,7 @@ let toDelete = null;
 
 function askDelete(server) {
     toDelete = server;
-    $('#delete-title').textContent = `¿Borrar «${server.world}»?`;
+    $('#delete-title').textContent = t('deleteTitle', server.world);
     deleteDialog.showModal();
     deleteDialog.querySelector('[data-close]').focus();
 }
@@ -238,7 +227,7 @@ async function loadConsole() {
     try {
         const data = await api('console', { params: { name: consoleServer.name } });
         const atBottom = consoleOut.scrollHeight - consoleOut.scrollTop - consoleOut.clientHeight < 40;
-        consoleOut.textContent = data.text.replace(/\s+$/, '') || '(vacío)';
+        consoleOut.textContent = data.text.replace(/\s+$/, '') || t('consoleEmpty');
         if (atBottom) consoleOut.scrollTop = consoleOut.scrollHeight;
     } catch (err) {
         consoleOut.textContent = err.message;
@@ -247,8 +236,8 @@ async function loadConsole() {
 
 function openConsole(server) {
     consoleServer = server;
-    $('#console-title').textContent = `Consola de ${server.world}`;
-    consoleOut.textContent = 'Cargando…';
+    $('#console-title').textContent = t('consoleTitle', server.world);
+    consoleOut.textContent = t('loading');
     const canSend = server.state === 'online' || server.state === 'starting';
     for (const el of consoleDialog.querySelectorAll('[data-cmd], #console-form input, #console-form button')) {
         el.disabled = !canSend;
@@ -318,24 +307,24 @@ function validate() {
     const world = els.world.value.trim();
     const badWorld = !/^[\p{L}\p{N} _.\-]{1,32}$/u.test(world);
     mark(els.world, badWorld);
-    if (badWorld) problems.push('El nombre del mundo admite letras, números, espacios, guiones y puntos (máximo 32).');
+    if (badWorld) problems.push(t('errWorld'));
 
     const badName = !/^[a-z][a-z0-9-]{1,22}[a-z0-9]$/.test(els.name.value);
     mark(els.name, badName);
-    if (badName) problems.push('El identificador debe tener de 3 a 24 caracteres, empezar por letra y no acabar en guion.');
+    if (badName) problems.push(t('errId'));
     else if (servers.some((s) => s.name === els.name.value)) {
         mark(els.name, true);
-        problems.push('Ya tienes un mundo con ese identificador.');
+        problems.push(t('errIdTaken'));
     }
 
     const players = Number(els.players.value);
     const badPlayers = !Number.isInteger(players) || players < 1 || players > 32;
     mark(els.players, badPlayers);
-    if (badPlayers) problems.push('El número de jugadores va de 1 a 32.');
+    if (badPlayers) problems.push(t('errPlayers'));
 
     const badSeed = !/^[\p{L}\p{N} _.\-]{0,40}$/u.test(els.seed.value.trim());
     mark(els.seed, badSeed);
-    if (badSeed) problems.push('La semilla admite letras, números, espacios, guiones y puntos.');
+    if (badSeed) problems.push(t('errSeed'));
 
     formError.hidden = !problems.length;
     formError.textContent = problems[0] || '';
@@ -350,7 +339,7 @@ form.addEventListener('submit', async (ev) => {
     }
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
-    submit.textContent = 'Creando…';
+    submit.textContent = t('creating');
     try {
         await api('create', {
             body: {
@@ -363,7 +352,7 @@ form.addEventListener('submit', async (ev) => {
                 password: els.password.value,
             },
         });
-        toast(`Creando «${els.world.value.trim()}». Aparecerá en línea en un par de minutos.`);
+        toast(t('doneCreate', els.world.value.trim()));
         form.reset();
         nameEdited = false;
         await refresh();
@@ -372,7 +361,7 @@ form.addEventListener('submit', async (ev) => {
         formError.textContent = err.message;
     } finally {
         submit.disabled = false;
-        submit.textContent = 'Crear mundo';
+        submit.textContent = t('create');
     }
 });
 
@@ -415,6 +404,13 @@ function drawTerrain() {
 }
 
 /* --- Inicio --------------------------------------------------------------- */
+
+applyStatic();
+for (const btn of document.querySelectorAll('[data-lang]')) {
+    btn.addEventListener('click', () => setLang(btn.dataset.lang));
+}
+// Al cambiar de idioma se repinta todo y se piden de nuevo los mensajes del servidor
+document.addEventListener('langchange', () => { render(); refresh(); });
 
 drawTerrain();
 refresh();

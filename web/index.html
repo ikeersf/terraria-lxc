@@ -17,79 +17,85 @@
                 <img src="assets/favicon.svg" alt="" width="40" height="40">
                 <div>
                     <h1>Terraria LXC</h1>
-                    <p>Tus mundos, cada uno en su contenedor.</p>
+                    <p data-i18n="tagline">Tus mundos, cada uno en su contenedor.</p>
                 </div>
             </div>
-            <dl class="summary" aria-live="polite">
-                <div><dt>En línea</dt><dd id="sum-online">–</dd></div>
-                <div><dt>Mundos</dt><dd id="sum-total">–</dd></div>
-                <div><dt>Dirección</dt><dd id="sum-host">–</dd></div>
-            </dl>
+            <div class="surface__side">
+                <dl class="summary" aria-live="polite">
+                    <div><dt data-i18n="sumOnline">En línea</dt><dd id="sum-online">–</dd></div>
+                    <div><dt data-i18n="sumWorlds">Mundos</dt><dd id="sum-total">–</dd></div>
+                    <div><dt data-i18n="sumHost">Dirección</dt><dd id="sum-host">–</dd></div>
+                </dl>
+                <div class="lang" role="group" data-i18n-aria="language" aria-label="Idioma">
+                    <button type="button" data-lang="es" lang="es">ES</button>
+                    <button type="button" data-lang="en" lang="en">EN</button>
+                </div>
+            </div>
         </div>
         <div class="terrain" aria-hidden="true"></div>
     </header>
 
     <main class="underground">
         <section class="create stepped" aria-labelledby="create-title">
-            <h2 id="create-title">Nuevo mundo</h2>
+            <h2 id="create-title" data-i18n="newWorld">Nuevo mundo</h2>
             <form id="create-form" novalidate>
                 <label class="field">
-                    <span>Nombre del mundo</span>
-                    <input name="world" required maxlength="32" autocomplete="off" placeholder="La Cueva de Iker">
+                    <span data-i18n="worldName">Nombre del mundo</span>
+                    <input name="world" required maxlength="32" autocomplete="off" data-i18n-placeholder="worldNamePh" placeholder="La Cueva de Iker">
                 </label>
 
                 <label class="field">
-                    <span>Identificador</span>
+                    <span data-i18n="id">Identificador</span>
                     <input name="name" required maxlength="24" autocomplete="off" spellcheck="false"
-                           pattern="[a-z][a-z0-9\-]{1,22}[a-z0-9]" placeholder="la-cueva-de-iker">
-                    <small>Nombre del contenedor. Minúsculas, números y guiones.</small>
+                           pattern="[a-z][a-z0-9\-]{1,22}[a-z0-9]" data-i18n-placeholder="idPh" placeholder="la-cueva-de-iker">
+                    <small data-i18n="idHelp">Nombre del contenedor. Minúsculas, números y guiones.</small>
                 </label>
 
                 <fieldset class="field">
-                    <legend>Tamaño</legend>
+                    <legend data-i18n="size">Tamaño</legend>
                     <div class="choice">
-                        <label><input type="radio" name="size" value="1"><span>Pequeño</span></label>
-                        <label><input type="radio" name="size" value="2" checked><span>Mediano</span></label>
-                        <label><input type="radio" name="size" value="3"><span>Grande</span></label>
+                        <label><input type="radio" name="size" value="1"><span data-i18n="size1">Pequeño</span></label>
+                        <label><input type="radio" name="size" value="2" checked><span data-i18n="size2">Mediano</span></label>
+                        <label><input type="radio" name="size" value="3"><span data-i18n="size3">Grande</span></label>
                     </div>
                 </fieldset>
 
                 <fieldset class="field">
-                    <legend>Dificultad</legend>
+                    <legend data-i18n="difficulty">Dificultad</legend>
                     <div class="choice choice--4">
-                        <label><input type="radio" name="difficulty" value="0" checked><span>Clásico</span></label>
-                        <label><input type="radio" name="difficulty" value="1"><span>Experto</span></label>
-                        <label><input type="radio" name="difficulty" value="2"><span>Maestro</span></label>
-                        <label><input type="radio" name="difficulty" value="3"><span>Viaje</span></label>
+                        <label><input type="radio" name="difficulty" value="0" checked><span data-i18n="diff0">Clásico</span></label>
+                        <label><input type="radio" name="difficulty" value="1"><span data-i18n="diff1">Experto</span></label>
+                        <label><input type="radio" name="difficulty" value="2"><span data-i18n="diff2">Maestro</span></label>
+                        <label><input type="radio" name="difficulty" value="3"><span data-i18n="diff3">Viaje</span></label>
                     </div>
                 </fieldset>
 
                 <div class="field-row">
                     <label class="field">
-                        <span>Jugadores</span>
+                        <span data-i18n="players">Jugadores</span>
                         <input name="players" type="number" min="1" max="32" value="8" required>
                     </label>
                     <label class="field">
-                        <span>Semilla <em>opcional</em></span>
-                        <input name="seed" maxlength="40" autocomplete="off" placeholder="Aleatoria">
+                        <span><span data-i18n="seed">Semilla</span> <em data-i18n="optional">opcional</em></span>
+                        <input name="seed" maxlength="40" autocomplete="off" data-i18n-placeholder="seedPh" placeholder="Aleatoria">
                     </label>
                 </div>
 
                 <label class="field">
-                    <span>Contraseña <em>opcional</em></span>
+                    <span><span data-i18n="password">Contraseña</span> <em data-i18n="optional">opcional</em></span>
                     <input name="password" type="password" maxlength="32" autocomplete="new-password"
-                           placeholder="Sin contraseña">
+                           data-i18n-placeholder="passwordPh" placeholder="Sin contraseña">
                 </label>
 
                 <p class="form-error" id="form-error" role="alert" hidden></p>
-                <button class="btn btn--torch" type="submit">Crear mundo</button>
+                <button class="btn btn--torch" type="submit" data-i18n="create">Crear mundo</button>
             </form>
         </section>
 
         <section class="worlds" aria-labelledby="worlds-title">
-            <h2 id="worlds-title">Tus mundos</h2>
+            <h2 id="worlds-title" data-i18n="yourWorlds">Tus mundos</h2>
             <div id="world-list" class="world-list" aria-live="polite">
-                <p class="loading">Cargando…</p>
+                <p class="loading" data-i18n="loading">Cargando…</p>
             </div>
         </section>
     </main>
@@ -106,49 +112,50 @@
             </header>
             <div class="address">
                 <code data-f="address"></code>
-                <button class="btn btn--ghost btn--small" data-act="copy" type="button">Copiar</button>
+                <button class="btn btn--ghost btn--small" data-act="copy" type="button" data-i18n="copy">Copiar</button>
             </div>
             <p class="world__detail" data-f="detail"></p>
             <p class="world__note" data-f="note" hidden></p>
             <div class="world__actions">
-                <button class="btn" data-act="start" type="button">Encender</button>
-                <button class="btn" data-act="stop" type="button">Apagar</button>
-                <button class="btn" data-act="restart" type="button">Reiniciar</button>
-                <button class="btn" data-act="console" type="button">Consola</button>
-                <button class="btn btn--danger" data-act="delete" type="button">Borrar</button>
+                <button class="btn" data-act="start" type="button" data-i18n="start">Encender</button>
+                <button class="btn" data-act="stop" type="button" data-i18n="stop">Apagar</button>
+                <button class="btn" data-act="restart" type="button" data-i18n="restart">Reiniciar</button>
+                <button class="btn" data-act="console" type="button" data-i18n="console">Consola</button>
+                <button class="btn btn--danger" data-act="delete" type="button" data-i18n="delete">Borrar</button>
             </div>
         </article>
     </template>
 
     <dialog id="console-dialog" class="dialog dialog--wide stepped">
         <header class="dialog__head">
-            <h2 id="console-title">Consola</h2>
-            <button class="btn btn--ghost btn--small" data-close type="button">Cerrar</button>
+            <h2 id="console-title" data-i18n="console">Consola</h2>
+            <button class="btn btn--ghost btn--small" data-close type="button" data-i18n="close">Cerrar</button>
         </header>
         <pre id="console-output" class="console" tabindex="0"></pre>
         <div class="console__quick">
-            <button class="btn btn--small" data-cmd="save" type="button">Guardar mundo</button>
-            <button class="btn btn--small" data-cmd="playing" type="button">Ver jugadores</button>
-            <button class="btn btn--small" data-cmd="dawn" type="button">Hacer de día</button>
+            <button class="btn btn--small" data-cmd="save" type="button" data-i18n="cmdSave">Guardar mundo</button>
+            <button class="btn btn--small" data-cmd="playing" type="button" data-i18n="cmdPlaying">Ver jugadores</button>
+            <button class="btn btn--small" data-cmd="dawn" type="button" data-i18n="cmdDawn">Hacer de día</button>
         </div>
         <form id="console-form" class="console__form">
-            <input name="command" maxlength="120" autocomplete="off" aria-label="Comando"
-                   placeholder="Escribe un comando, por ejemplo: say Hola a todos">
-            <button class="btn btn--torch" type="submit">Enviar</button>
+            <input name="command" maxlength="120" autocomplete="off" data-i18n-aria="command" aria-label="Comando"
+                   data-i18n-placeholder="commandPh" placeholder="Escribe un comando, por ejemplo: say Hola a todos">
+            <button class="btn btn--torch" type="submit" data-i18n="send">Enviar</button>
         </form>
     </dialog>
 
     <dialog id="delete-dialog" class="dialog stepped">
         <h2 id="delete-title">¿Borrar el mundo?</h2>
-        <p>Se borrarán el contenedor y el mundo guardado. No se puede deshacer.</p>
+        <p data-i18n="deleteText">Se borrarán el contenedor y el mundo guardado. No se puede deshacer.</p>
         <div class="dialog__actions">
-            <button class="btn btn--ghost" data-close type="button">Cancelar</button>
-            <button class="btn btn--danger" id="delete-confirm" type="button">Borrar mundo</button>
+            <button class="btn btn--ghost" data-close type="button" data-i18n="cancel">Cancelar</button>
+            <button class="btn btn--danger" id="delete-confirm" type="button" data-i18n="deleteConfirm">Borrar mundo</button>
         </div>
     </dialog>
 
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
+    <script src="assets/i18n.js"></script>
     <script src="assets/app.js"></script>
 </body>
 </html>

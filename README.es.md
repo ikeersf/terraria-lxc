@@ -1,5 +1,7 @@
 # Terraria LXC Manager
 
+[English](README.md) | **Español**
+
 **Panel web para crear y administrar servidores de Terraria, cada uno aislado en su propio contenedor LXD.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-7c3aed?style=for-the-badge&logo=gnu)](LICENSE)
@@ -18,6 +20,7 @@
 - **Consola en el navegador**: puedes ver lo que pasa en el servidor y mandarle comandos (`save`, `playing`, `say`…).
 - **Guarda el mundo al apagar** el servidor y lo vuelve a arrancar solo cuando se reinicia la máquina.
 - **El panel está protegido** con usuario y contraseña, y la web no tiene acceso directo a LXD.
+- **En español o en inglés**: el panel usa el idioma del navegador y se puede cambiar con el botón ES/EN.
 
 ## Instalación
 
@@ -100,18 +103,36 @@ lxc file pull tlxc-la-cueva/opt/terraria/worlds/world.wld ./la-cueva.wld
 
 ## Cómo funciona
 
+```mermaid
+flowchart LR
+    U["Navegador<br/>panel web"] -->|"petición JSON"| A["Apache + PHP<br/>api.php"]
+    A -->|"sudo, solo este programa"| G["Gestor<br/>terraria-lxc"]
+    G -->|"lxc"| L["LXD"]
+    L --> C["Contenedor tlxc-mundo<br/>systemd → tmux → Terraria"]
+    J["Jugador<br/>Terraria"] -->|"IP:puerto público"| P["Proxy de LXD"]
+    P -->|"puerto 7777"| C
 ```
-Navegador ──► Apache + PHP (web/api.php)
-                 │  sudo, solo este programa
-                 ▼
-          /usr/local/sbin/terraria-lxc   ← valida todo lo que recibe
-                 │
-                 ▼
-               LXD ──► contenedor tlxc-<nombre>
-                         └─ systemd: terraria.service
-                              └─ tmux ─ TerrariaServer (puerto 7777)
-                 proxy LXD: 0.0.0.0:<puerto público> ──► 127.0.0.1:7777
-```
+
+Cada pieza tiene un solo trabajo:
+
+| Pieza | Qué hace |
+|---|---|
+| **Panel** (`web/index.html`, `web/assets/`) | Muestra el formulario y las tarjetas. Pregunta el estado cada 4 segundos. |
+| **API** (`web/api.php`) | Recibe la petición del navegador y llama al gestor. No toca LXD. |
+| **Gestor** (`bin/terraria-lxc`) | Valida cada dato, reparte puertos y habla con LXD. Es lo único que puede ejecutar Apache como root. |
+| **LXD** | Crea los contenedores y les pone límites de RAM y CPU. |
+| **Contenedor** (`container/setup.sh`) | Ejecuta Terraria como servicio: arranca solo, guarda al apagar y su consola vive en tmux. |
+| **Proxy de LXD** | Lleva el puerto público de la máquina (7777, 7778…) al puerto 7777 de cada contenedor. |
+
+Qué pasa al pulsar **Crear mundo**:
+
+1. El navegador envía los datos del formulario a `api.php`.
+2. `api.php` se los pasa al gestor con `sudo`.
+3. El gestor los valida, reserva un puerto libre y responde al momento. El resto ocurre en segundo plano.
+4. Si hace falta, descarga el servidor de Terraria (solo la primera vez; después lo tiene en caché).
+5. Crea el contenedor, copia dentro el servidor y la configuración del mundo, y ejecuta `setup.sh`.
+6. Abre el puerto público con un proxy de LXD.
+7. Terraria genera el mundo. Cuando empieza a aceptar jugadores, la tarjeta pasa a *En línea*.
 
 | Ruta en el repo | Qué es |
 |---|---|

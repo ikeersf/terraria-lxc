@@ -1,4 +1,4 @@
-# Terraria LXC Manager
+# Terraria Container LXC
 
 **English** | [Español](README.es.md)
 
